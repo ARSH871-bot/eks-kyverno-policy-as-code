@@ -1,0 +1,22 @@
+:root { --paper: #f5f1e8; --card: #fffdf8; --ink: #1c2632; --muted: #5c6772; --line: #cfc8b8; --accent: #12806f; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; padding: 32px; max-width: 1500px; margin: 0 auto; }
+header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; }
+h1 { font-size: 32px; }
+header p, .empty { color: var(--muted); }
+.add { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 16px; align-items: end; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 28px; }
+label { font-weight: 600; font-size: 14px; }
+input, select { display: block; width: 100%; height: 42px; font: inherit; color: inherit; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+button { height: 42px; padding: 0 18px; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+:is(button, input, select, a):focus-visible { outline: 3px solid #e9a820; outline-offset: 2px; }
+main { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: start; }
+section { border-top: 5px solid var(--tone); padding-top: 12px; }
+.saved { --tone: #66717d; } .applied { --tone: #2b62c9; } .interview { --tone: #b87a00; } .offer { --tone: #1e8a4c; } .closed { --tone: #d9482b; }
+h2 { font-size: 18px; margin-bottom: 12px; } h2 span { color: var(--muted); font-weight: 400; }
+article { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 12px; overflow-wrap: anywhere; }
+h3 { font-size: 17px; } a { color: var(--accent); }
+.actions { margin-top: 12px; display: grid; gap: 6px; }
+.actions form:first-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.actions :is(button, select) { height: 36px; padding: 0 10px; font-size: 14px; }
+.quiet { background: none; color: var(--muted); justify-self: start; }
+@media (max-width: 1000px) { body { padding: 20px; } .add, main { grid-template-columns: 1fr; } }
