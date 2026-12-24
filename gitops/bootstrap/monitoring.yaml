@@ -1,0 +1,57 @@
+# The chart comes from its own repository, its values from this one.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 96.9.5
+      helm:
+        releaseName: monitoring
+        valueFiles: [$values/gitops/monitoring/values.yaml]
+    - repoURL: REPLACE_WITH_GIT_REPOSITORY_URL
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      - CreateNamespace=true
+      # The custom resource definitions are too large for a client-side apply.
+      - ServerSideApply=true
+---
+# Our own alerts and dashboard. Retries until the definitions above exist.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alerts
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  source:
+    repoURL: REPLACE_WITH_GIT_REPOSITORY_URL
+    targetRevision: main
+    path: gitops/monitoring/alerts
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      - CreateNamespace=true

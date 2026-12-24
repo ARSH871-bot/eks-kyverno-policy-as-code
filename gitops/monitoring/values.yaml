@@ -1,0 +1,62 @@
+# Values for the kube-prometheus-stack chart, used by gitops/bootstrap/monitoring.yaml.
+
+# AWS runs these parts of the control plane and does not expose their metrics.
+kubeControllerManager: {enabled: false}
+kubeEtcd: {enabled: false}
+kubeProxy: {enabled: false}
+kubeScheduler: {enabled: false}
+
+prometheusOperator:
+  # Rules are tested in CI, so the cluster does not need to check them again.
+  admissionWebhooks: {enabled: false}
+  tls: {enabled: false}
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 256Mi}
+
+prometheus:
+  prometheusSpec:
+    # Metrics are lost when the Pod moves. For history, add a volume or send
+    # them to a managed service.
+    retention: 3d
+    # Pick up monitors and rules from every namespace, not only this chart's.
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 100m, memory: 400Mi}
+      limits: {memory: 1Gi}
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 128Mi}
+
+grafana:
+  # Reached only through "kubectl port-forward", so anyone who can open it
+  # already has cluster credentials. Everyone gets read-only access and nobody
+  # can log in, which is why this password does not matter. It is set because a
+  # generated one would change on every sync.
+  adminPassword: login-is-disabled
+  grafana.ini:
+    auth: {disable_login_form: true}
+    auth.basic: {enabled: false}
+    auth.anonymous: {enabled: true, org_role: Viewer}
+  testFramework: {enabled: false}
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 384Mi}
+  sidecar:
+    resources:
+      requests: {cpu: 10m, memory: 64Mi}
+      limits: {memory: 192Mi}
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+
+prometheus-node-exporter:
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {memory: 64Mi}

@@ -1,0 +1,32 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: job-tracker
+spec:
+  namespaceSelector: {matchNames: [job-tracker]}
+  selector:
+    matchLabels: {app.kubernetes.io/name: job-tracker}
+  endpoints:
+    - port: http
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kyverno-admission
+spec:
+  namespaceSelector: {matchNames: [kyverno]}
+  selector:
+    matchLabels: {app.kubernetes.io/component: admission-controller}
+  endpoints:
+    - port: metrics-port
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: argocd-applications
+spec:
+  namespaceSelector: {matchNames: [argocd]}
+  selector:
+    matchLabels: {app.kubernetes.io/name: argocd-metrics}
+  endpoints:
+    - port: http-metrics
