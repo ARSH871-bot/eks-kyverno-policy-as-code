@@ -40,7 +40,7 @@ jobs:
       - name: Test the dev and production settings
         run: |
           for environment in dev prod; do
-            terraform test -test-directory="tests/$environment" -var-file="environments/$environment.tfvars" | tee result.txt
+            terraform test -no-color -test-directory="tests/$environment" -var-file="environments/$environment.tfvars" | tee result.txt
             # Terraform also reports success when it finds no tests.
             grep -E 'Success! [1-9][0-9]* passed' result.txt
           done
