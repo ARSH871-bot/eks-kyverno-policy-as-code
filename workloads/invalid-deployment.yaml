@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-invalid
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx-invalid
+  template:
+    metadata:
+      labels:
+        app: nginx-invalid
+    spec:
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine
+          ports:
+            - containerPort: 8080

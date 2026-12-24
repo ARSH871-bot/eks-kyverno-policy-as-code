@@ -1,0 +1,32 @@
+# policy.yaml is rendered from the Helm chart by scripts/validate.sh.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: require-pod-requests-limits
+policies:
+  - policy.yaml
+resources:
+  - resources.yaml
+variables: values.yaml
+results:
+  - policy: require-pod-requests-limits
+    rule: validate-container-resources
+    kind: Pod
+    resources: [apps/compliant]
+    result: pass
+  - policy: require-pod-requests-limits
+    rule: validate-container-resources
+    kind: Pod
+    resources:
+      - apps/no-resources
+      - apps/no-cpu-request
+      - apps/no-memory-request
+      - apps/no-memory-limit
+      - apps/second-container-incomplete
+      - apps/init-container-incomplete
+    result: fail
+  - policy: require-pod-requests-limits
+    rule: validate-container-resources
+    kind: Pod
+    resources: [argocd/platform-pod]
+    result: skip

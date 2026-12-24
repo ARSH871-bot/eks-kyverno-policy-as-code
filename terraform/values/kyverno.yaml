@@ -1,0 +1,15 @@
+admissionController:
+  replicas: 2
+  # Admission fails closed, so keep one replica serving while nodes are drained.
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+backgroundController:
+  replicas: 1
+
+cleanupController:
+  replicas: 1
+
+reportsController:
+  replicas: 1

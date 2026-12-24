@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["failureAction", "allowExistingViolations", "excludedNamespaces"],
+  "properties": {
+    "global": { "type": "object" },
+    "failureAction": { "enum": ["Audit", "Enforce"] },
+    "allowExistingViolations": { "type": "boolean" },
+    "excludedNamespaces": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

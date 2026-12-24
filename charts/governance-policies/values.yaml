@@ -1,0 +1,10 @@
+# Enforce rejects noncompliant workloads; Audit only reports them.
+failureAction: Enforce
+allowExistingViolations: true
+
+# Platform namespaces stay exempt so that a policy mistake can never stop the
+# components needed to repair it.
+excludedNamespaces:
+  - kube-system
+  - kyverno
+  - argocd

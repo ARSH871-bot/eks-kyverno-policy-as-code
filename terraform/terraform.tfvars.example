@@ -1,0 +1,8 @@
+aws_region          = "us-east-1"
+project_name        = "eks-kyverno-demo"
+environment         = "dev"
+cluster_version     = "1.35"
+node_instance_types = ["t3.medium"]
+
+# Required. Replace with your own public IP address (curl https://checkip.amazonaws.com).
+cluster_endpoint_public_access_cidrs = ["203.0.113.10/32"]

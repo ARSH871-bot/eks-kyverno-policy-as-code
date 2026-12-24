@@ -1,0 +1,50 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-pod-requests-limits
+  annotations:
+    policies.kyverno.io/title: Require Pod Requests and Limits
+    policies.kyverno.io/category: Best Practices
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Requires every container and init container to define CPU and memory
+      requests and a memory limit before the workload can be admitted.
+spec:
+  background: true
+  rules:
+    - name: validate-container-resources
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              {{- with .Values.excludedNamespaces }}
+              namespaceSelector:
+                matchExpressions:
+                  - key: kubernetes.io/metadata.name
+                    operator: NotIn
+                    values:
+                      {{- toYaml . | nindent 22 }}
+              {{- end }}
+      validate:
+        failureAction: {{ .Values.failureAction }}
+        allowExistingViolations: {{ .Values.allowExistingViolations }}
+        message: >-
+          CPU and memory requests and a memory limit are required for every container.
+        pattern:
+          spec:
+            =(initContainers):
+              - resources:
+                  requests:
+                    cpu: "?*"
+                    memory: "?*"
+                  limits:
+                    memory: "?*"
+            containers:
+              - resources:
+                  requests:
+                    cpu: "?*"
+                    memory: "?*"
+                  limits:
+                    memory: "?*"
