@@ -14,10 +14,11 @@ kubectl port-forward -n monitoring service/monitoring-kube-prometheus-prometheus
 forward=$!
 trap 'kill "$forward" 2>/dev/null || true' EXIT
 
-# Waits until a query returns at least one result.
+# Waits until a query returns at least one result. Usually that takes under two
+# minutes, but after an installation Prometheus can be slow to load its targets.
 expect() {
   local description="$1" query="$2" result=""
-  for _ in $(seq 60); do
+  for _ in $(seq 120); do
     result="$(curl --silent --fail --get --data-urlencode "query=$query" "http://127.0.0.1:$port/api/v1/query" || true)"
     if [[ "$result" == *'"status":"success"'* && "$result" == *'"value":'* ]]; then
       echo "PASS: $description"
@@ -27,6 +28,10 @@ expect() {
   done
   echo "FAIL: $description" >&2
   echo "Last answer: ${result:0:300}" >&2
+  echo "Loaded target groups, and targets that fail:" >&2
+  curl --silent "http://127.0.0.1:$port/api/v1/targets?state=active" |
+    grep -oE '"scrapePool":"[^"]*"|"lastError":"[^"]+"' | sort | uniq -c >&2 || true
+  kubectl logs -n monitoring prometheus-monitoring-kube-prometheus-prometheus-0 -c config-reloader --tail=10 >&2 || true
   return 1
 }
 
