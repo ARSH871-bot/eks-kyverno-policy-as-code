@@ -133,6 +133,8 @@ Run the offline policy checks yourself with `make check`.
 | Argo CD could have been locked out by its own policy | None of its seven components declared their resources | Declared them all, exempted the platform namespaces, and added a check to CI |
 | The first policy install could fail | Kyverno reports ready a few seconds before it accepts requests | Argo CD retries failed syncs |
 | The tracker crashed on a real cluster although its tests passed | It read its AWS region from a differently named setting | Corrected, and the live test now covers it |
+| After losing a node, the cluster sometimes did not repair itself for over five minutes | Both replicas of Kyverno could be on that node, and nothing can be replaced without it | The replicas are now always on different nodes |
+| After every update, both copies of the app ran on the same node | Kubernetes counted the old copies when it spread the new ones | Only copies of the same version are compared, and the rule is strict. The node-loss test now updates the app first |
 | `terraform destroy` hung for ten minutes | The network was removed while Kyverno was still uninstalling | The Helm releases now depend on the network |
 
 ## When something goes wrong

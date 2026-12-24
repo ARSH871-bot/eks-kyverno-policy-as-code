@@ -1,6 +1,33 @@
 admissionController:
   replicas: 2
-  # Admission fails closed, so keep one replica serving while nodes are drained.
+
+  # Admission fails closed, so without Kyverno the cluster can neither start nor
+  # replace Pods. Never put both replicas on one node: a replica that has no other
+  # node to go to waits for one instead.
+  topologySpreadConstraints:
+    - maxSkew: 1
+      minDomains: 2
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: DoNotSchedule
+      # Compare only replicas of the same version, so that upgrades spread too.
+      matchLabelKeys: [pod-template-hash]
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/component: admission-controller
+          app.kubernetes.io/instance: kyverno
+
+  # Replace a replica 30 seconds after its node is lost, not after 5 minutes.
+  tolerations:
+    - key: node.kubernetes.io/unreachable
+      operator: Exists
+      effect: NoExecute
+      tolerationSeconds: 30
+    - key: node.kubernetes.io/not-ready
+      operator: Exists
+      effect: NoExecute
+      tolerationSeconds: 30
+
+  # Keep one replica serving while nodes are drained.
   podDisruptionBudget:
     enabled: true
     minAvailable: 1

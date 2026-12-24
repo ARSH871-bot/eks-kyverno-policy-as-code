@@ -51,6 +51,17 @@ A workload broke a rule. In enforce mode it was refused, and in audit mode it wa
 
 The cluster has differed from Git for 15 minutes. `kubectl describe application <name> -n argocd` gives the reason. Argo CD waits longer each time it repeats the same repair, so look for something else that keeps changing the resource back.
 
+## A node is lost
+
+The cluster handles this by itself: the lost copies are replaced on the remaining nodes, and EKS starts a new node. `kubectl get nodes` shows the progress.
+
+- **One Kyverno replica stays Pending** until the new node is ready. That is intended: two replicas on one node would both be lost with it.
+- **Both copies of the tracker may now be on the same node.** Spread them again once the new node is ready:
+
+  ```bash
+  kubectl rollout restart deployment/job-tracker -n job-tracker
+  ```
+
 ## Recover the data
 
 DynamoDB keeps every change of the last 35 days. A restore always creates a new table:
