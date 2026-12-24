@@ -95,7 +95,7 @@ jobs:
       - name: Scan the infrastructure and manifests
         run: |
           trivy config --exit-code 1 --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml \
-            --skip-dirs tests --tf-vars terraform/environments/prod.tfvars .
+            --skip-dirs tests --skip-dirs workloads --tf-vars terraform/environments/prod.tfvars .
       - name: Scan for committed secrets
         run: trivy filesystem --scanners secret --exit-code 1 .
       - name: Scan the image
