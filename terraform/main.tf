@@ -21,7 +21,7 @@ locals {
 
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
-  version = "6.6.1"
+  version = "6.9.0"
 
   name = "${local.name}-vpc"
   cidr = var.vpc_cidr
@@ -46,7 +46,7 @@ module "vpc" {
 
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
-  version = "21.24.0"
+  version = "21.30.2"
 
   name                = local.name
   kubernetes_version  = var.cluster_version
