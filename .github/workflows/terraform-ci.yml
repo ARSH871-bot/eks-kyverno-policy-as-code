@@ -37,6 +37,15 @@ jobs:
         run: terraform init -backend=false -lockfile=readonly
       - name: Validate
         run: terraform validate
+      - name: Test the dev and production settings
+        run: |
+          for environment in dev prod; do
+            terraform test -no-color -test-directory="tests/$environment" -var-file="environments/$environment.tfvars" | tee result.txt
+            # Terraform also reports success when it finds no tests.
+            grep -E 'Success! [1-9][0-9]* passed' result.txt
+          done
+      - name: Validate the state bucket code
+        run: terraform -chdir=bootstrap init -backend=false && terraform -chdir=bootstrap validate
 
   app:
     runs-on: ubuntu-latest
@@ -119,5 +128,25 @@ jobs:
             [ "$attempts" -lt 10 ] || exit 1
             sleep 5
           done
-      - name: Test admission on a real cluster
+      - name: Load the image that the manifests ask for
+        run: |
+          image="$(kubectl kustomize tests/e2e | sed -n 's/.*image: \(ghcr.io.*job-tracker:.*\)/\1/p')"
+          docker build --tag "$image" app
+          kind load docker-image "$image" --name policy-test
+      - name: Test the policy on a real cluster
         run: bash scripts/test-policy.sh
+      - name: Test that the tracker survives losing every copy
+        run: |
+          kubectl create namespace job-tracker
+          kubectl label namespace job-tracker pod-security.kubernetes.io/enforce=restricted
+          kubectl apply -k tests/e2e
+          kubectl rollout status deployment/dynamodb-local -n job-tracker --timeout=180s
+          kubectl run create-table -n job-tracker --restart=Never --image="$(kubectl get deployment job-tracker -n job-tracker -o jsonpath='{.spec.template.spec.containers[0].image}')" --overrides="$(cat tests/e2e/create-table.json)"
+          kubectl wait pod/create-table -n job-tracker --for=jsonpath='{.status.phase}'=Succeeded --timeout=60s
+          bash scripts/test-tracker.sh
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl get events -n job-tracker --sort-by=.lastTimestamp | tail -20
+          kubectl logs -n job-tracker -l app.kubernetes.io/name=job-tracker --tail=30 || true

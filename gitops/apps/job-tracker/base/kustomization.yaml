@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: job-tracker
+resources:
+  - serviceaccount.yaml
+  - deployment.yaml
+  - service.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+images:
+  # A version from app/VERSION that is already published.
+  - name: ghcr.io/arsh871-bot/job-tracker
+    newTag: 0.1.0

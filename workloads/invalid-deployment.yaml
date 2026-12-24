@@ -1,19 +1,21 @@
+# The same app without resource settings, so the policy must refuse it.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: nginx-invalid
+  name: invalid-app
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: nginx-invalid
+      app: invalid-app
   template:
     metadata:
       labels:
-        app: nginx-invalid
+        app: invalid-app
     spec:
       containers:
-        - name: nginx
-          image: nginxinc/nginx-unprivileged:1.30.6-alpine
-          ports:
-            - containerPort: 8080
+        - name: tracker
+          image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false

@@ -1,0 +1,60 @@
+{
+  "spec": {
+    "securityContext": {
+      "runAsNonRoot": true,
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      }
+    },
+    "containers": [
+      {
+        "name": "create-table",
+        "image": "ghcr.io/arsh871-bot/job-tracker:0.1.0",
+        "command": [
+          "python",
+          "-c",
+          "import boto3; boto3.client('dynamodb').create_table(TableName='job-tracker-dev', BillingMode='PAY_PER_REQUEST', KeySchema=[{'AttributeName': 'id', 'KeyType': 'HASH'}], AttributeDefinitions=[{'AttributeName': 'id', 'AttributeType': 'S'}])"
+        ],
+        "env": [
+          {
+            "name": "AWS_ENDPOINT_URL",
+            "value": "http://dynamodb-local:8000"
+          },
+          {
+            "name": "AWS_REGION",
+            "value": "us-east-1"
+          },
+          {
+            "name": "AWS_DEFAULT_REGION",
+            "value": "us-east-1"
+          },
+          {
+            "name": "AWS_ACCESS_KEY_ID",
+            "value": "local"
+          },
+          {
+            "name": "AWS_SECRET_ACCESS_KEY",
+            "value": "local"
+          }
+        ],
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "resources": {
+          "requests": {
+            "cpu": "50m",
+            "memory": "64Mi"
+          },
+          "limits": {
+            "memory": "128Mi"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -9,14 +9,13 @@ data "aws_availability_zones" "available" {
 }
 
 locals {
-  cluster_name = "${var.project_name}-${var.environment}"
-  azs          = slice(data.aws_availability_zones.available.names, 0, 2)
+  name = "${var.project_name}-${var.environment}"
+  azs  = slice(data.aws_availability_zones.available.names, 0, var.zone_count)
 
   tags = {
     Project     = var.project_name
     Environment = var.environment
     ManagedBy   = "Terraform"
-    Purpose     = "Kyverno policy-as-code portfolio project"
   }
 }
 
@@ -24,16 +23,17 @@ module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "6.6.1"
 
-  name = "${local.cluster_name}-vpc"
-  cidr = "10.20.0.0/16"
+  name = "${local.name}-vpc"
+  cidr = var.vpc_cidr
 
   azs             = local.azs
-  private_subnets = ["10.20.1.0/24", "10.20.2.0/24"]
-  public_subnets  = ["10.20.101.0/24", "10.20.102.0/24"]
+  private_subnets = [for i in range(var.zone_count) : cidrsubnet(var.vpc_cidr, 4, i)]
+  public_subnets  = [for i in range(var.zone_count) : cidrsubnet(var.vpc_cidr, 8, 240 + i)]
 
-  enable_nat_gateway   = true
-  single_nat_gateway   = var.single_nat_gateway
-  enable_dns_hostnames = true
+  enable_nat_gateway     = true
+  single_nat_gateway     = var.single_nat_gateway
+  one_nat_gateway_per_az = !var.single_nat_gateway
+  enable_dns_hostnames   = true
 
   public_subnet_tags = {
     "kubernetes.io/role/elb" = 1
@@ -48,8 +48,9 @@ module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "21.24.0"
 
-  name               = local.cluster_name
-  kubernetes_version = var.cluster_version
+  name                = local.name
+  kubernetes_version  = var.cluster_version
+  deletion_protection = var.deletion_protection
 
   endpoint_public_access                   = true
   endpoint_public_access_cidrs             = var.cluster_endpoint_public_access_cidrs
@@ -63,7 +64,11 @@ module "eks" {
     coredns                = {}
     eks-pod-identity-agent = { before_compute = true }
     kube-proxy             = {}
-    vpc-cni                = { before_compute = true }
+    vpc-cni = {
+      before_compute = true
+      # Without this setting, NetworkPolicy objects are accepted but do nothing.
+      configuration_values = jsonencode({ enableNetworkPolicy = "true" })
+    }
   }
 
   eks_managed_node_groups = {

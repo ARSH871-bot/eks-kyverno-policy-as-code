@@ -1,19 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: policy-compliant-nginx
-  labels:
-    app: policy-compliant-nginx
+  name: job-tracker
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: policy-compliant-nginx
+      app.kubernetes.io/name: job-tracker
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   template:
     metadata:
       labels:
-        app: policy-compliant-nginx
+        app.kubernetes.io/name: job-tracker
     spec:
+      serviceAccountName: job-tracker
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -25,20 +28,25 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
-              app: policy-compliant-nginx
+              app.kubernetes.io/name: job-tracker
       containers:
-        - name: nginx
-          image: nginxinc/nginx-unprivileged:1.30.6-alpine
+        - name: tracker
+          image: ghcr.io/arsh871-bot/job-tracker
+          env:
+            - name: TABLE_NAME
+              value: set-by-overlay
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
           ports:
             - name: http
               containerPort: 8080
           readinessProbe:
             httpGet:
-              path: /
+              path: /readyz
               port: http
           livenessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: http
             initialDelaySeconds: 10
           securityContext:
@@ -52,9 +60,3 @@ spec:
               memory: 128Mi
             limits:
               memory: 256Mi
-          volumeMounts:
-            - name: tmp
-              mountPath: /tmp
-      volumes:
-        - name: tmp
-          emptyDir: {}
