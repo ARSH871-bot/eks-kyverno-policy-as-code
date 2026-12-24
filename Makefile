@@ -4,7 +4,7 @@ TF := terraform -chdir=terraform
 VARS := -var-file=environments/$(ENV).tfvars
 export ENVIRONMENT := $(ENV)
 
-.PHONY: init plan apply kubeconfig argocd-bootstrap argocd-ui tracker-ui grafana-ui check test destroy run
+.PHONY: init plan apply kubeconfig argocd-bootstrap argocd-ui tracker-ui grafana-ui check test test-node-loss destroy run
 
 init:
 	$(TF) init -reconfigure -backend-config=environments/$(ENV).s3.tfbackend
@@ -38,6 +38,10 @@ test:
 	bash scripts/test-policy.sh
 	bash scripts/test-tracker.sh
 	bash scripts/test-monitoring.sh
+
+# Terminates one server. Not part of "make test".
+test-node-loss:
+	bash scripts/test-node-loss.sh
 
 destroy:
 	bash scripts/destroy.sh

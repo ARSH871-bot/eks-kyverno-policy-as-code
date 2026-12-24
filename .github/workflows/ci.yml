@@ -151,6 +151,7 @@ jobs:
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: policy-test
+          config: tests/e2e/kind.yaml
           node_image: kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0
       - name: Install Kyverno and the policy
         run: |
@@ -189,6 +190,8 @@ jobs:
             --version "$version" --namespace monitoring --create-namespace -f gitops/monitoring/values.yaml --wait --timeout 8m
           kubectl apply -k gitops/monitoring/alerts
           bash scripts/test-monitoring.sh
+      - name: Test the loss of a node
+        run: bash scripts/test-node-loss.sh
       - name: Show what went wrong
         if: failure()
         run: |
