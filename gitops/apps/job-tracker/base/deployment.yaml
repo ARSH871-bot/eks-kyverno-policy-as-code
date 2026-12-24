@@ -35,7 +35,7 @@ spec:
           env:
             - name: TABLE_NAME
               value: set-by-overlay
-            - name: AWS_REGION
+            - name: AWS_DEFAULT_REGION
               value: us-east-1
           ports:
             - name: http
