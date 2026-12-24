@@ -1,24 +1,23 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: policy-compliant-sample-app
+  name: job-tracker
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: default
+  project: platform
   source:
     repoURL: REPLACE_WITH_GIT_REPOSITORY_URL
     targetRevision: main
-    path: gitops/apps/sample-app
+    path: gitops/apps/job-tracker/overlays/REPLACE_WITH_ENVIRONMENT
   destination:
     server: https://kubernetes.default.svc
-    namespace: policy-demo
+    namespace: job-tracker
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
-    # Retry failed syncs, for example while the Kyverno webhook is still starting.
     retry:
       limit: 10
       backoff:

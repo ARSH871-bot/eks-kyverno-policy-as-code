@@ -1,0 +1,21 @@
+# The real dev manifests, with a throwaway DynamoDB in place of the AWS one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: job-tracker
+resources:
+  - ../../gitops/apps/job-tracker/overlays/dev
+  - dynamodb-local.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: job-tracker
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: DYNAMODB_ENDPOINT, value: "http://dynamodb-local:8000"}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: AWS_ACCESS_KEY_ID, value: local}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: AWS_SECRET_ACCESS_KEY, value: local}

@@ -9,6 +9,6 @@ source "$root_dir/scripts/lib.sh"
 require_cluster
 
 kubectl delete applications -n argocd --ignore-not-found --timeout=300s \
-  policy-compliant-sample-app kyverno-governance-policies
+  job-tracker policies
 
-terraform -chdir="$root_dir/terraform" destroy
+terraform -chdir="$root_dir/terraform" destroy -var-file="environments/$ENVIRONMENT.tfvars"

@@ -1,0 +1,6 @@
+# Copy to prod.s3.tfbackend and set the bucket created by terraform/bootstrap.
+bucket       = "REPLACE_WITH_STATE_BUCKET"
+key          = "job-tracker/prod/terraform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true

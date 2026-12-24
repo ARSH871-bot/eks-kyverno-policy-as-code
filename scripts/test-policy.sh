@@ -60,6 +60,6 @@ YAML
 
 echo "[4/4] Checking that a compliant Deployment is admitted and starts..."
 kubectl apply -n "$namespace" -f "$root_dir/workloads/valid-deployment.yaml"
-kubectl rollout status deployment/nginx-valid -n "$namespace" --timeout=180s
+kubectl rollout status deployment/valid-app -n "$namespace" --timeout=180s
 
 echo "PASS: all policy checks succeeded."

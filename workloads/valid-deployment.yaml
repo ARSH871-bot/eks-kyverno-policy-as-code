@@ -1,25 +1,31 @@
+# Meets every policy. Without a table name the tracker runs in memory.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: nginx-valid
+  name: valid-app
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
-      app: nginx-valid
+      app: valid-app
   template:
     metadata:
       labels:
-        app: nginx-valid
+        app: valid-app
     spec:
       containers:
-        - name: nginx
-          image: nginxinc/nginx-unprivileged:1.30.6-alpine
-          ports:
-            - containerPort: 8080
+        - name: tracker
+          image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
           resources:
             requests:
-              cpu: 100m
+              cpu: 50m
               memory: 128Mi
             limits:
               memory: 256Mi

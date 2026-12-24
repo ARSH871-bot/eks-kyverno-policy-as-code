@@ -4,6 +4,8 @@
 *.tfplan
 tfplan
 *.tfvars
+!terraform/environments/*.tfvars
+*.tfbackend
 crash.log
 *.pem
 .DS_Store

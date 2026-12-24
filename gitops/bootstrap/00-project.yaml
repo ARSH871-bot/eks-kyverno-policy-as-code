@@ -1,0 +1,20 @@
+# Limits what these Applications may deploy, where to, and from which source.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: The job tracker and the platform around it
+  sourceRepos:
+    - REPLACE_WITH_GIT_REPOSITORY_URL
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: job-tracker
+    - server: https://kubernetes.default.svc
+      namespace: kyverno
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: kyverno.io
+      kind: ClusterPolicy

@@ -1,6 +1,9 @@
 terraform {
   required_version = ">= 1.11.0"
 
+  # Settings come from environments/<name>.s3.tfbackend at init.
+  backend "s3" {}
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"

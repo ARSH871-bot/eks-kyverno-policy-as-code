@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Offline checks; no cluster or AWS account needed.
-# Requires helm, kyverno and kubeconform.
+# Requires helm, kyverno, kubeconform and kubectl.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -31,6 +31,9 @@ echo "[4/4] Validating the manifests against the Kubernetes schemas..."
 kubeconform -strict -summary -kubernetes-version 1.35.0 \
   -schema-location default \
   -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-  gitops workloads
+  gitops/bootstrap workloads
+for overlay in gitops/apps/job-tracker/overlays/*/; do
+  kubectl kustomize "$overlay" | kubeconform -strict -summary -kubernetes-version 1.35.0
+done
 
 echo "PASS: all offline checks succeeded."

@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "project_name" {
   description = "Name prefix used for project resources."
   type        = string
-  default     = "eks-kyverno-demo"
+  default     = "job-tracker"
 }
 
 variable "cluster_version" {
@@ -17,9 +17,36 @@ variable "cluster_version" {
 }
 
 variable "environment" {
-  description = "Deployment environment name."
+  description = "Environment name. Use the matching file in environments/."
   type        = string
-  default     = "dev"
+
+  validation {
+    condition     = contains(["dev", "prod"], var.environment)
+    error_message = "environment must be dev or prod."
+  }
+}
+
+variable "vpc_cidr" {
+  description = "Address range of the VPC."
+  type        = string
+  default     = "10.20.0.0/16"
+}
+
+variable "zone_count" {
+  description = "Number of Availability Zones to use."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.zone_count >= 2 && var.zone_count <= 3
+    error_message = "Use two or three zones."
+  }
+}
+
+variable "deletion_protection" {
+  description = "Refuse to delete the cluster and the table until this is turned off."
+  type        = bool
+  default     = false
 }
 
 variable "node_instance_types" {
