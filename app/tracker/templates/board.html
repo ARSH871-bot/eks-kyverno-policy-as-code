@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job tracker</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Job tracker</h1>
+    <p>{{ total }} application{{ "" if total == 1 else "s" }}</p>
+  </header>
+
+  <form class="add" method="post" action="/applications">
+    <label>Company <input name="company" required maxlength="120" autocomplete="off"></label>
+    <label>Role <input name="role" required maxlength="120" autocomplete="off"></label>
+    <label>Link <input name="link" type="url" maxlength="500" placeholder="https://" autocomplete="off"></label>
+    <button>Add application</button>
+  </form>
+
+  <main>
+    {% for status, items in columns.items() %}
+    <section class="{{ status }}">
+      <h2>{{ status|capitalize }} <span>{{ items|length }}</span></h2>
+      {% for item in items %}
+      <article>
+        <h3>{{ item.role }}</h3>
+        <p>{{ item.company }}</p>
+        {% if item.link %}<p><a href="{{ item.link }}" rel="noopener noreferrer" target="_blank">View advert</a></p>{% endif %}
+        <div class="actions">
+          <form method="post" action="/applications/{{ item.id }}/status">
+            <select name="status" aria-label="Status of {{ item.role }} at {{ item.company }}">
+              {% for option in columns %}<option value="{{ option }}"{% if option == status %} selected{% endif %}>{{ option|capitalize }}</option>{% endfor %}
+            </select>
+            <button>Move</button>
+          </form>
+          <form method="post" action="/applications/{{ item.id }}/delete">
+            <button class="quiet" aria-label="Delete {{ item.role }} at {{ item.company }}">Delete</button>
+          </form>
+        </div>
+      </article>
+      {% else %}
+      <p class="empty">Nothing here yet</p>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </main>
+</body>
+</html>
