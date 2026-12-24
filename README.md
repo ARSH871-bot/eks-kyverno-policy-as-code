@@ -24,6 +24,7 @@ flowchart LR
 | **Terraform** | Builds the network, the EKS cluster, the database table and the access rights, and installs Argo CD and Kyverno |
 | **Argo CD** | Keeps the cluster equal to this repository, and reverts anything changed by hand |
 | **Kyverno** | Checks every workload before it is admitted |
+| **Prometheus and Grafana** | Measure the app and the platform, and raise alerts |
 | **GitHub Actions** | Tests every change, including on a real Kubernetes cluster, before it can be merged |
 
 ## Try the app
@@ -34,6 +35,20 @@ make run
 ```
 
 Open http://localhost:8081. Without a `TABLE_NAME` the app keeps its data in memory.
+
+## The rules
+
+Every workload outside the platform namespaces must meet all of these, or it is refused:
+
+| Policy | Why |
+|---|---|
+| Declare CPU and memory needs, and a memory limit | One app cannot starve the others |
+| No privileged containers or access to the node | A compromised app cannot take over the server |
+| Never run as root | Limits what an attacker can do |
+| Name an image version, never `latest` | What was tested is what runs |
+| Use images from approved places only | Nobody can run an unknown image |
+
+New rules start in audit mode, which only reports, and move to enforce once nothing legitimate is flagged.
 
 ## Design decisions
 
@@ -87,13 +102,13 @@ You need Terraform 1.11 or later, the AWS CLI with credentials, `kubectl`, and `
    make argocd-bootstrap REPO_URL=https://github.com/ARSH871-bot/job-tracker-platform.git
    ```
 
-5. **Test** the policies and the recovery of the tracker on the live cluster:
+5. **Test** the policies, the recovery of the tracker and the alerts on the live cluster:
 
    ```bash
    make test
    ```
 
-6. **Open** the tracker with `make tracker-ui` (http://localhost:8081), or Argo CD with `make argocd-ui` (https://localhost:8080).
+6. **Open** the tracker with `make tracker-ui` (http://localhost:8081), Grafana with `make grafana-ui` (http://localhost:8082), or Argo CD with `make argocd-ui` (https://localhost:8080).
 
 7. **Destroy** everything when you are done with `make destroy`.
 
@@ -105,8 +120,9 @@ Add `ENV=prod` to any command to use the other environment. The scripts stop if 
 |---|---|
 | `app` | The tracker's tests pass, and its image starts with a read-only file system |
 | `terraform` | The code is valid, and the dev and prod settings do what they promise |
-| `policy` | The policies decide correctly, and Argo CD complies with them |
-| `admission` | On a real cluster, bad workloads are refused, good ones start, and the tracker keeps its data when every copy is deleted |
+| `security` | No known, fixable serious problems in the image, no risky configuration, and no committed secrets |
+| `policy` | The policies and alerts decide correctly, and Argo CD follows its own rules |
+| `admission` | On a real cluster: each policy refuses what it should, the tracker keeps its data when every copy is deleted, and a refused workload raises an alert |
 
 Run the offline policy checks yourself with `make check`.
 
@@ -116,7 +132,21 @@ Run the offline policy checks yourself with `make check`.
 |---|---|---|
 | Argo CD could have been locked out by its own policy | None of its seven components declared their resources | Declared them all, exempted the platform namespaces, and added a check to CI |
 | The first policy install could fail | Kyverno reports ready a few seconds before it accepts requests | Argo CD retries failed syncs |
+| The tracker crashed on a real cluster although its tests passed | It read its AWS region from a differently named setting | Corrected, and the live test now covers it |
 | `terraform destroy` hung for ten minutes | The network was removed while Kyverno was still uninstalling | The Helm releases now depend on the network |
+
+## When something goes wrong
+
+The [runbook](docs/runbook.md) covers every alert, recovering data, rebuilding, destroying and upgrading.
+
+To change something, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Known limits
+
+- The tracker, the monitoring and the newer policies are tested on a real Kubernetes cluster in CI, but have not run on AWS yet.
+- `prod` has never been deployed, and the corrected destroy order has not been run again.
+- Alerts are visible in Grafana but are not sent to anyone.
+- The tracker has no login, so it is for one person with cluster access.
 
 ## It running on AWS
 

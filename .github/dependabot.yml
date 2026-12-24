@@ -33,3 +33,7 @@ updates:
     directory: /app
     schedule:
       interval: monthly
+    ignore:
+      # The tests run on one Python version. Change it there and here together.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
