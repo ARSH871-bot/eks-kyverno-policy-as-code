@@ -17,6 +17,7 @@ env:
   KYVERNO_CLI_VERSION: v1.18.2
   KUBECONFORM_VERSION: v0.8.0
   PROMETHEUS_VERSION: 3.17.0
+  TRIVY_VERSION: 0.77.0
 
 jobs:
   terraform:
@@ -75,6 +76,32 @@ jobs:
           for _ in $(seq 20); do curl --silent --fail localhost:8080/readyz && exit 0; sleep 1; done
           docker logs tracker
           exit 1
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Trivy
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/trivy_${TRIVY_VERSION}_checksums.txt" | grep " $file\$" | sha256sum --check
+          sudo tar -xzf "$file" -C /usr/local/bin trivy
+      - name: Scan the infrastructure and manifests
+        run: |
+          trivy config --exit-code 1 --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml \
+            --skip-dirs tests --skip-dirs workloads --tf-vars terraform/environments/prod.tfvars .
+      - name: Scan for committed secrets
+        run: trivy filesystem --scanners secret --exit-code 1 .
+      - name: Scan the image
+        run: |
+          docker build --tag job-tracker app
+          trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed job-tracker
 
   policy:
     runs-on: ubuntu-latest

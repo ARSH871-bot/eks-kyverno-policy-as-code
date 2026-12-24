@@ -9,7 +9,7 @@
     "containers": [
       {
         "name": "create-table",
-        "image": "ghcr.io/arsh871-bot/job-tracker:0.1.0",
+        "image": "ghcr.io/arsh871-bot/job-tracker:0.1.1",
         "command": [
           "python",
           "-c",
