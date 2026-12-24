@@ -36,6 +36,10 @@ mapfile -t nodes < <(tracker_nodes)
 [[ ${#nodes[@]} -ge 2 ]] || { echo "FAIL: every copy is on ${nodes[0]:-no node}, so losing it would be an outage." >&2; exit 1; }
 victim="${nodes[0]}" survivor="${nodes[1]}"
 echo "Will destroy $victim. $survivor stays."
+# With every replica of Kyverno on one node, losing it would stop all repairs.
+guards="$(kubectl get pods -n kyverno -l app.kubernetes.io/component=admission-controller \
+  -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u | wc -l)"
+[[ "$guards" -ge 2 ]] || { echo "FAIL: every replica of Kyverno is on the same node." >&2; exit 1; }
 
 echo "[2/4] Starting to call the app twice a second from $survivor..."
 image="$(kubectl get deployment job-tracker -n job-tracker -o jsonpath='{.spec.template.spec.containers[0].image}')"
