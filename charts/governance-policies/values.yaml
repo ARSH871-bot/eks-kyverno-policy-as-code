@@ -2,10 +2,10 @@
 # start in Audit and move to Enforce once nothing legitimate is reported.
 policies:
   requirePodRequestsLimits: Enforce
-  disallowPrivileged: Audit
-  requireNonRoot: Audit
-  disallowLatestTag: Audit
-  restrictRegistries: Audit
+  disallowPrivileged: Enforce
+  requireNonRoot: Enforce
+  disallowLatestTag: Enforce
+  restrictRegistries: Enforce
 
 allowExistingViolations: true
 

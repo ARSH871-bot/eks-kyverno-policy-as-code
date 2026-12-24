@@ -159,7 +159,9 @@ jobs:
             --namespace kyverno --create-namespace -f terraform/values/kyverno.yaml --wait --timeout 10m
           # The webhook can refuse connections for a few seconds after the rollout.
           attempts=0
-          until helm upgrade --install governance-policies charts/governance-policies --namespace kyverno; do
+          # The test database is the one image that comes from somewhere else.
+          until helm upgrade --install governance-policies charts/governance-policies --namespace kyverno \
+            --set 'allowedImages={ghcr.io/arsh871-bot/*,amazon/dynamodb-local:*}'; do
             attempts=$((attempts + 1))
             [ "$attempts" -lt 10 ] || exit 1
             sleep 5
