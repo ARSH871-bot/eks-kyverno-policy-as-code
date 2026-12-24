@@ -3,35 +3,20 @@ kind: ClusterPolicy
 metadata:
   name: require-pod-requests-limits
   annotations:
-    policies.kyverno.io/title: Require Pod Requests and Limits
-    policies.kyverno.io/category: Best Practices
-    policies.kyverno.io/severity: medium
-    policies.kyverno.io/subject: Pod
-    policies.kyverno.io/description: >-
-      Requires every container and init container to define CPU and memory
-      requests and a memory limit before the workload can be admitted.
+    {{- include "governance.annotations" (dict
+      "title" "Require Pod Requests and Limits"
+      "category" "Best Practices"
+      "severity" "medium"
+      "description" "Every container and init container must declare CPU and memory requests and a memory limit.") | nindent 4 }}
 spec:
   background: true
   rules:
     - name: validate-container-resources
-      match:
-        any:
-          - resources:
-              kinds:
-                - Pod
-              {{- with .Values.excludedNamespaces }}
-              namespaceSelector:
-                matchExpressions:
-                  - key: kubernetes.io/metadata.name
-                    operator: NotIn
-                    values:
-                      {{- toYaml . | nindent 22 }}
-              {{- end }}
+      {{- include "governance.match" . | nindent 6 }}
       validate:
-        failureAction: {{ .Values.failureAction }}
+        failureAction: {{ .Values.policies.requirePodRequestsLimits }}
         allowExistingViolations: {{ .Values.allowExistingViolations }}
-        message: >-
-          CPU and memory requests and a memory limit are required for every container.
+        message: "CPU and memory requests and a memory limit are required for every container."
         pattern:
           spec:
             =(initContainers):

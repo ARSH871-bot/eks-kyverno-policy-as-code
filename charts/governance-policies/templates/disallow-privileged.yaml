@@ -1,0 +1,46 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-privileged
+  annotations:
+    {{- include "governance.annotations" (dict
+      "title" "Disallow Privileged Access"
+      "category" "Pod Security"
+      "severity" "high"
+      "description" "Containers must not run privileged, escalate privileges, or share the network, processes or files of the node.") | nindent 4 }}
+spec:
+  background: true
+  rules:
+    - name: privileged-containers
+      {{- include "governance.match" . | nindent 6 }}
+      validate:
+        failureAction: {{ .Values.policies.disallowPrivileged }}
+        allowExistingViolations: {{ .Values.allowExistingViolations }}
+        message: "Set allowPrivilegeEscalation to false for every container, and do not set privileged."
+        pattern:
+          spec:
+            =(ephemeralContainers):
+              - securityContext:
+                  =(privileged): "false"
+                  allowPrivilegeEscalation: "false"
+            =(initContainers):
+              - securityContext:
+                  =(privileged): "false"
+                  allowPrivilegeEscalation: "false"
+            containers:
+              - securityContext:
+                  =(privileged): "false"
+                  allowPrivilegeEscalation: "false"
+    - name: host-access
+      {{- include "governance.match" . | nindent 6 }}
+      validate:
+        failureAction: {{ .Values.policies.disallowPrivileged }}
+        allowExistingViolations: {{ .Values.allowExistingViolations }}
+        message: "Do not use hostNetwork, hostPID, hostIPC or hostPath volumes."
+        pattern:
+          spec:
+            =(hostNetwork): "false"
+            =(hostPID): "false"
+            =(hostIPC): "false"
+            =(volumes):
+              - X(hostPath): "null"

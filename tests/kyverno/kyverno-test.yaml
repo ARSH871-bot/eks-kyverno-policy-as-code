@@ -1,8 +1,9 @@
-# policy.yaml is rendered from the Helm chart by scripts/validate.sh.
+# policy.yaml is rendered from the Helm chart by scripts/validate.sh. Every Pod is
+# checked against every rule, so a rule that starts refusing too much also fails.
 apiVersion: cli.kyverno.io/v1alpha1
 kind: Test
 metadata:
-  name: require-pod-requests-limits
+  name: governance-policies
 policies:
   - policy.yaml
 resources:
@@ -12,21 +13,259 @@ results:
   - policy: require-pod-requests-limits
     rule: validate-container-resources
     kind: Pod
-    resources: [apps/compliant]
-    result: pass
-  - policy: require-pod-requests-limits
-    rule: validate-container-resources
-    kind: Pod
+    result: fail
     resources:
       - apps/no-resources
       - apps/no-cpu-request
       - apps/no-memory-request
       - apps/no-memory-limit
-      - apps/second-container-incomplete
-      - apps/init-container-incomplete
-    result: fail
+      - apps/second-container-no-resources
+      - apps/init-container-no-resources
   - policy: require-pod-requests-limits
     rule: validate-container-resources
     kind: Pod
-    resources: [argocd/platform-pod]
+    result: pass
+    resources:
+      - apps/compliant
+      - apps/privileged
+      - apps/escalation-not-refused
+      - apps/init-container-privileged
+      - apps/host-network
+      - apps/host-files
+      - apps/non-root-set-on-pod
+      - apps/may-run-as-root
+      - apps/container-overrides-to-root
+      - apps/no-tag
+      - apps/latest-tag
+      - apps/digest
+      - apps/unknown-registry
+      - apps/look-alike-owner
+      - apps/init-container-unknown-registry
+  - policy: require-pod-requests-limits
+    rule: validate-container-resources
+    kind: Pod
     result: skip
+    resources:
+      - argocd/platform-pod
+  - policy: disallow-privileged
+    rule: privileged-containers
+    kind: Pod
+    result: fail
+    resources:
+      - apps/privileged
+      - apps/escalation-not-refused
+      - apps/init-container-privileged
+  - policy: disallow-privileged
+    rule: privileged-containers
+    kind: Pod
+    result: pass
+    resources:
+      - apps/compliant
+      - apps/no-resources
+      - apps/no-cpu-request
+      - apps/no-memory-request
+      - apps/no-memory-limit
+      - apps/second-container-no-resources
+      - apps/init-container-no-resources
+      - apps/host-network
+      - apps/host-files
+      - apps/non-root-set-on-pod
+      - apps/may-run-as-root
+      - apps/container-overrides-to-root
+      - apps/no-tag
+      - apps/latest-tag
+      - apps/digest
+      - apps/unknown-registry
+      - apps/look-alike-owner
+      - apps/init-container-unknown-registry
+  - policy: disallow-privileged
+    rule: privileged-containers
+    kind: Pod
+    result: skip
+    resources:
+      - argocd/platform-pod
+  - policy: disallow-privileged
+    rule: host-access
+    kind: Pod
+    result: fail
+    resources:
+      - apps/host-network
+      - apps/host-files
+  - policy: disallow-privileged
+    rule: host-access
+    kind: Pod
+    result: pass
+    resources:
+      - apps/compliant
+      - apps/no-resources
+      - apps/no-cpu-request
+      - apps/no-memory-request
+      - apps/no-memory-limit
+      - apps/second-container-no-resources
+      - apps/init-container-no-resources
+      - apps/privileged
+      - apps/escalation-not-refused
+      - apps/init-container-privileged
+      - apps/non-root-set-on-pod
+      - apps/may-run-as-root
+      - apps/container-overrides-to-root
+      - apps/no-tag
+      - apps/latest-tag
+      - apps/digest
+      - apps/unknown-registry
+      - apps/look-alike-owner
+      - apps/init-container-unknown-registry
+  - policy: disallow-privileged
+    rule: host-access
+    kind: Pod
+    result: skip
+    resources:
+      - argocd/platform-pod
+  - policy: require-non-root
+    rule: run-as-non-root
+    kind: Pod
+    result: fail
+    resources:
+      - apps/may-run-as-root
+      - apps/container-overrides-to-root
+  - policy: require-non-root
+    rule: run-as-non-root
+    kind: Pod
+    result: pass
+    resources:
+      - apps/compliant
+      - apps/no-resources
+      - apps/no-cpu-request
+      - apps/no-memory-request
+      - apps/no-memory-limit
+      - apps/second-container-no-resources
+      - apps/init-container-no-resources
+      - apps/privileged
+      - apps/escalation-not-refused
+      - apps/init-container-privileged
+      - apps/host-network
+      - apps/host-files
+      - apps/non-root-set-on-pod
+      - apps/no-tag
+      - apps/latest-tag
+      - apps/digest
+      - apps/unknown-registry
+      - apps/look-alike-owner
+      - apps/init-container-unknown-registry
+  - policy: require-non-root
+    rule: run-as-non-root
+    kind: Pod
+    result: skip
+    resources:
+      - argocd/platform-pod
+  - policy: disallow-latest-tag
+    rule: require-version
+    kind: Pod
+    result: fail
+    resources:
+      - apps/no-tag
+  - policy: disallow-latest-tag
+    rule: require-version
+    kind: Pod
+    result: pass
+    resources:
+      - apps/compliant
+      - apps/no-resources
+      - apps/no-cpu-request
+      - apps/no-memory-request
+      - apps/no-memory-limit
+      - apps/second-container-no-resources
+      - apps/init-container-no-resources
+      - apps/privileged
+      - apps/escalation-not-refused
+      - apps/init-container-privileged
+      - apps/host-network
+      - apps/host-files
+      - apps/non-root-set-on-pod
+      - apps/may-run-as-root
+      - apps/container-overrides-to-root
+      - apps/latest-tag
+      - apps/digest
+      - apps/unknown-registry
+      - apps/look-alike-owner
+      - apps/init-container-unknown-registry
+  - policy: disallow-latest-tag
+    rule: require-version
+    kind: Pod
+    result: skip
+    resources:
+      - argocd/platform-pod
+  - policy: disallow-latest-tag
+    rule: refuse-latest
+    kind: Pod
+    result: fail
+    resources:
+      - apps/latest-tag
+  - policy: disallow-latest-tag
+    rule: refuse-latest
+    kind: Pod
+    result: pass
+    resources:
+      - apps/compliant
+      - apps/no-resources
+      - apps/no-cpu-request
+      - apps/no-memory-request
+      - apps/no-memory-limit
+      - apps/second-container-no-resources
+      - apps/init-container-no-resources
+      - apps/privileged
+      - apps/escalation-not-refused
+      - apps/init-container-privileged
+      - apps/host-network
+      - apps/host-files
+      - apps/non-root-set-on-pod
+      - apps/may-run-as-root
+      - apps/container-overrides-to-root
+      - apps/no-tag
+      - apps/digest
+      - apps/unknown-registry
+      - apps/look-alike-owner
+      - apps/init-container-unknown-registry
+  - policy: disallow-latest-tag
+    rule: refuse-latest
+    kind: Pod
+    result: skip
+    resources:
+      - argocd/platform-pod
+  - policy: restrict-registries
+    rule: approved-images
+    kind: Pod
+    result: fail
+    resources:
+      - apps/unknown-registry
+      - apps/look-alike-owner
+      - apps/init-container-unknown-registry
+  - policy: restrict-registries
+    rule: approved-images
+    kind: Pod
+    result: pass
+    resources:
+      - apps/compliant
+      - apps/no-resources
+      - apps/no-cpu-request
+      - apps/no-memory-request
+      - apps/no-memory-limit
+      - apps/second-container-no-resources
+      - apps/init-container-no-resources
+      - apps/privileged
+      - apps/escalation-not-refused
+      - apps/init-container-privileged
+      - apps/host-network
+      - apps/host-files
+      - apps/non-root-set-on-pod
+      - apps/may-run-as-root
+      - apps/container-overrides-to-root
+      - apps/no-tag
+      - apps/latest-tag
+      - apps/digest
+  - policy: restrict-registries
+    rule: approved-images
+    kind: Pod
+    result: skip
+    resources:
+      - argocd/platform-pod
