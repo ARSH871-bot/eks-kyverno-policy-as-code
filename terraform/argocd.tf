@@ -12,5 +12,6 @@ resource "helm_release" "argocd" {
 
   values = [file("${path.module}/values/argocd.yaml")]
 
-  depends_on = [module.eks]
+  # The VPC keeps internet access until the uninstall hooks have pulled their images.
+  depends_on = [module.eks, module.vpc]
 }
