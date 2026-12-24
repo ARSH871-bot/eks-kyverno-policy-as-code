@@ -103,3 +103,10 @@ def test_unreachable_database():
     failed = client.get("/")
     assert failed.status_code == 500 and "no database" not in failed.text
     assert 'route="/",status="500"' in client.get("/metrics").text
+
+
+def test_rejected_applications_have_their_own_column(client, store):
+    add(client)
+    item = store.list()[0]
+    client.post(f"/applications/{item.id}/status", data={"status": "rejected"})
+    assert "<h2>Rejected <span>1</span></h2>" in client.get("/").text

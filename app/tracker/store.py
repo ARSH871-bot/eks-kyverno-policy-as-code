@@ -9,7 +9,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-STATUSES = ("saved", "applied", "interview", "offer", "closed")
+STATUSES = ("saved", "applied", "interview", "offer", "rejected", "closed")
 
 
 def _now() -> str:
