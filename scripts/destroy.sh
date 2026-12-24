@@ -8,7 +8,7 @@ root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$root_dir/scripts/lib.sh"
 require_cluster
 
-kubectl delete applications -n argocd --ignore-not-found --timeout=300s \
-  job-tracker policies
+kubectl delete applications -n argocd --ignore-not-found --timeout=600s \
+  alerts monitoring job-tracker policies
 
 terraform -chdir="$root_dir/terraform" destroy -var-file="environments/$ENVIRONMENT.tfvars"

@@ -4,7 +4,7 @@ TF := terraform -chdir=terraform
 VARS := -var-file=environments/$(ENV).tfvars
 export ENVIRONMENT := $(ENV)
 
-.PHONY: init plan apply kubeconfig argocd-bootstrap argocd-ui tracker-ui check test destroy run
+.PHONY: init plan apply kubeconfig argocd-bootstrap argocd-ui tracker-ui grafana-ui check test destroy run
 
 init:
 	$(TF) init -reconfigure -backend-config=environments/$(ENV).s3.tfbackend
@@ -28,12 +28,16 @@ argocd-ui:
 tracker-ui:
 	kubectl port-forward svc/job-tracker -n job-tracker 8081:80
 
+grafana-ui:
+	kubectl port-forward svc/monitoring-grafana -n monitoring 8082:80
+
 check:
 	bash scripts/validate.sh
 
 test:
 	bash scripts/test-policy.sh
 	bash scripts/test-tracker.sh
+	bash scripts/test-monitoring.sh
 
 destroy:
 	bash scripts/destroy.sh

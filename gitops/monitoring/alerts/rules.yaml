@@ -1,0 +1,53 @@
+# Tested by tests/alerts/rules-test.yaml. The runbook explains each response.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform
+spec:
+  groups:
+    - name: platform
+      rules:
+        - alert: TrackerUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="job-tracker", deployment="job-tracker"} == 0
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: No copy of the job tracker is running.
+            runbook: docs/runbook.md#trackerunavailable
+
+        - alert: TrackerErrors
+          expr: |
+            sum(rate(tracker_http_requests_total{status=~"5.."}[5m]))
+              / sum(rate(tracker_http_requests_total[5m])) > 0.05
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: More than 5% of requests to the job tracker fail.
+            runbook: docs/runbook.md#trackererrors
+
+        # Admission fails closed, so without Kyverno no new Pod can start.
+        - alert: KyvernoUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="kyverno", deployment="kyverno-admission-controller"} == 0
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: Kyverno is down, so the cluster refuses new workloads.
+            runbook: docs/runbook.md#kyvernounavailable
+
+        - alert: PolicyViolation
+          expr: |
+            sum by (policy_name, resource_namespace) (
+              increase(kyverno_policy_results_total{rule_result="fail", rule_execution_cause="admission_request"}[10m])
+            ) > 0
+          labels: {severity: info}
+          annotations:
+            summary: "{{ $labels.policy_name }} flagged a workload in {{ $labels.resource_namespace }}."
+            runbook: docs/runbook.md#policyviolation
+
+        - alert: ApplicationOutOfSync
+          expr: argocd_app_info{sync_status!="Synced"} == 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.name }} has differed from Git for 15 minutes."
+            runbook: docs/runbook.md#applicationoutofsync

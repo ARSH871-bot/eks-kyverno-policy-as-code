@@ -1,0 +1,63 @@
+# scripts/validate.sh extracts rules.yaml from the PrometheusRule and runs this.
+rule_files: [rules.yaml]
+evaluation_interval: 1m
+tests:
+  - name: no alert while everything is healthy
+    interval: 1m
+    input_series:
+      - {series: 'kube_deployment_status_replicas_available{namespace="job-tracker", deployment="job-tracker"}', values: 2x30}
+      - {series: 'kube_deployment_status_replicas_available{namespace="kyverno", deployment="kyverno-admission-controller"}', values: 2x30}
+      - {series: 'tracker_http_requests_total{status="200"}', values: 0+60x30}
+      - {series: 'tracker_http_requests_total{status="500"}', values: 0+1x30}
+      - {series: 'argocd_app_info{name="job-tracker", sync_status="Synced"}', values: 1x30}
+      - {series: 'kyverno_policy_results_total{policy_name="p", resource_namespace="n", rule_result="pass", rule_execution_cause="admission_request"}', values: 0+5x30}
+    promql_expr_test:
+      - {expr: 'count(ALERTS) or vector(0)', eval_time: 25m, exp_samples: [{labels: '{}', value: 0}]}
+
+  - name: an outage alerts after two minutes
+    interval: 1m
+    input_series:
+      - {series: 'kube_deployment_status_replicas_available{namespace="job-tracker", deployment="job-tracker"}', values: 2 0x10}
+      - {series: 'kube_deployment_status_replicas_available{namespace="kyverno", deployment="kyverno-admission-controller"}', values: 2 0x10}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: TrackerUnavailable, exp_alerts: []}
+      - eval_time: 4m
+        alertname: TrackerUnavailable
+        exp_alerts:
+          - exp_labels: {severity: critical, namespace: job-tracker, deployment: job-tracker}
+            exp_annotations: {summary: No copy of the job tracker is running., runbook: docs/runbook.md#trackerunavailable}
+      - eval_time: 4m
+        alertname: KyvernoUnavailable
+        exp_alerts:
+          - exp_labels: {severity: critical, namespace: kyverno, deployment: kyverno-admission-controller}
+            exp_annotations: {summary: "Kyverno is down, so the cluster refuses new workloads.", runbook: docs/runbook.md#kyvernounavailable}
+
+  - name: one request in ten failing alerts
+    interval: 1m
+    input_series:
+      - {series: 'tracker_http_requests_total{status="200"}', values: 0+90x20}
+      - {series: 'tracker_http_requests_total{status="500"}', values: 0+10x20}
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: TrackerErrors
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: More than 5% of requests to the job tracker fail., runbook: docs/runbook.md#trackererrors}
+
+  - name: a refused workload and lasting drift are reported
+    interval: 1m
+    input_series:
+      - {series: 'kyverno_policy_results_total{policy_name="disallow-latest-tag", resource_namespace="shop", rule_result="fail", rule_execution_cause="admission_request"}', values: 0 0 1x20}
+      - {series: 'argocd_app_info{name="job-tracker", sync_status="OutOfSync"}', values: 1x20}
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: PolicyViolation
+        exp_alerts:
+          - exp_labels: {severity: info, policy_name: disallow-latest-tag, resource_namespace: shop}
+            exp_annotations: {summary: disallow-latest-tag flagged a workload in shop., runbook: docs/runbook.md#policyviolation}
+      - {eval_time: 10m, alertname: ApplicationOutOfSync, exp_alerts: []}
+      - eval_time: 16m
+        alertname: ApplicationOutOfSync
+        exp_alerts:
+          - exp_labels: {severity: warning, name: job-tracker, sync_status: OutOfSync}
+            exp_annotations: {summary: job-tracker has differed from Git for 15 minutes., runbook: docs/runbook.md#applicationoutofsync}

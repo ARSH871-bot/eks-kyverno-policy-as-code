@@ -22,8 +22,8 @@ for manifest in "$root_dir"/gitops/bootstrap/*.yaml; do
 done
 
 echo "Waiting for the Applications to sync..."
-if ! kubectl wait --for=jsonpath='{.status.sync.status}'=Synced --timeout=300s -n argocd \
-  application/policies application/job-tracker; then
+if ! kubectl wait --for=jsonpath='{.status.sync.status}'=Synced --timeout=600s -n argocd \
+  application/policies application/job-tracker application/monitoring application/alerts; then
   echo "ERROR: not synced. Check that Argo CD can read $repo_url and that its main branch is up to date." >&2
   kubectl get applications -n argocd
   exit 1

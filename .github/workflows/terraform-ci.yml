@@ -16,6 +16,7 @@ env:
   HELM_VERSION: v3.22.2
   KYVERNO_CLI_VERSION: v1.18.2
   KUBECONFORM_VERSION: v0.8.0
+  PROMETHEUS_VERSION: 3.17.0
 
 jobs:
   terraform:
@@ -95,9 +96,17 @@ jobs:
           curl -sSfLO "$base/kubeconform-linux-amd64.tar.gz"
           curl -sSfL "$base/CHECKSUMS" | grep ' kubeconform-linux-amd64.tar.gz$' | sha256sum --check
           sudo tar -xzf kubeconform-linux-amd64.tar.gz -C /usr/local/bin kubeconform
+      - name: Install promtool
+        run: |
+          base="https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}"
+          file="prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/sha256sums.txt" | grep " $file\$" | sha256sum --check
+          sudo tar -xzf "$file" --strip-components=1 -C /usr/local/bin "${file%.tar.gz}/promtool"
       - name: Lint the shell scripts
         run: shellcheck -x scripts/*.sh
-      - name: Check the policy and manifests
+      - name: Check the policies, manifests and alerts
         run: bash scripts/validate.sh
 
   admission:
@@ -144,6 +153,13 @@ jobs:
           kubectl run create-table -n job-tracker --restart=Never --image="$(kubectl get deployment job-tracker -n job-tracker -o jsonpath='{.spec.template.spec.containers[0].image}')" --overrides="$(cat tests/e2e/create-table.json)"
           kubectl wait pod/create-table -n job-tracker --for=jsonpath='{.status.phase}'=Succeeded --timeout=60s
           bash scripts/test-tracker.sh
+      - name: Test the metrics and alerts
+        run: |
+          version="$(yq 'select(.metadata.name == "monitoring") | .spec.sources[0].targetRevision' gitops/bootstrap/monitoring.yaml)"
+          helm install monitoring kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts \
+            --version "$version" --namespace monitoring --create-namespace -f gitops/monitoring/values.yaml --wait --timeout 8m
+          kubectl apply -k gitops/monitoring/alerts
+          bash scripts/test-monitoring.sh
       - name: Show what went wrong
         if: failure()
         run: |

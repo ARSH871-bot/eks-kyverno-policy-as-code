@@ -19,3 +19,4 @@ excludedNamespaces:
   - kube-system
   - kyverno
   - argocd
+  - monitoring
