@@ -2,15 +2,31 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["failureAction", "allowExistingViolations", "excludedNamespaces"],
-  "properties": {
-    "global": { "type": "object" },
-    "failureAction": { "enum": ["Audit", "Enforce"] },
-    "allowExistingViolations": { "type": "boolean" },
-    "excludedNamespaces": {
+  "required": ["policies", "allowExistingViolations", "allowedImages", "excludedNamespaces"],
+  "definitions": {
+    "action": { "enum": ["Audit", "Enforce"] },
+    "names": {
       "type": "array",
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1 }
     }
+  },
+  "properties": {
+    "global": { "type": "object" },
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requirePodRequestsLimits", "disallowPrivileged", "requireNonRoot", "disallowLatestTag", "restrictRegistries"],
+      "properties": {
+        "requirePodRequestsLimits": { "$ref": "#/definitions/action" },
+        "disallowPrivileged": { "$ref": "#/definitions/action" },
+        "requireNonRoot": { "$ref": "#/definitions/action" },
+        "disallowLatestTag": { "$ref": "#/definitions/action" },
+        "restrictRegistries": { "$ref": "#/definitions/action" }
+      }
+    },
+    "allowExistingViolations": { "type": "boolean" },
+    "allowedImages": { "allOf": [{ "$ref": "#/definitions/names" }], "minItems": 1 },
+    "excludedNamespaces": { "$ref": "#/definitions/names" }
   }
 }

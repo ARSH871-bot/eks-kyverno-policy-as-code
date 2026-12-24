@@ -1,0 +1,27 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: restrict-registries
+  annotations:
+    {{- include "governance.annotations" (dict
+      "title" "Restrict Image Registries"
+      "category" "Supply Chain"
+      "severity" "high"
+      "description" "Images may only come from approved places.") | nindent 4 }}
+spec:
+  background: true
+  rules:
+    - name: approved-images
+      {{- include "governance.match" . | nindent 6 }}
+      validate:
+        failureAction: {{ .Values.policies.restrictRegistries }}
+        allowExistingViolations: {{ .Values.allowExistingViolations }}
+        message: "This image does not come from an approved registry."
+        pattern:
+          spec:
+            =(ephemeralContainers):
+              - image: {{ join " | " .Values.allowedImages | quote }}
+            =(initContainers):
+              - image: {{ join " | " .Values.allowedImages | quote }}
+            containers:
+              - image: {{ join " | " .Values.allowedImages | quote }}

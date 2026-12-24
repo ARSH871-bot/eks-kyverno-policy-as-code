@@ -1,0 +1,41 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-latest-tag
+  annotations:
+    {{- include "governance.annotations" (dict
+      "title" "Disallow the Latest Tag"
+      "category" "Best Practices"
+      "severity" "medium"
+      "description" "Images must name a version, so that a restart never brings in a different one.") | nindent 4 }}
+spec:
+  background: true
+  rules:
+    - name: require-version
+      {{- include "governance.match" . | nindent 6 }}
+      validate:
+        failureAction: {{ .Values.policies.disallowLatestTag }}
+        allowExistingViolations: {{ .Values.allowExistingViolations }}
+        message: "Give every image a version or a digest."
+        pattern:
+          spec:
+            =(ephemeralContainers):
+              - image: "*:*"
+            =(initContainers):
+              - image: "*:*"
+            containers:
+              - image: "*:*"
+    - name: refuse-latest
+      {{- include "governance.match" . | nindent 6 }}
+      validate:
+        failureAction: {{ .Values.policies.disallowLatestTag }}
+        allowExistingViolations: {{ .Values.allowExistingViolations }}
+        message: "The latest tag can change without notice. Use a version."
+        pattern:
+          spec:
+            =(ephemeralContainers):
+              - image: "!*:latest"
+            =(initContainers):
+              - image: "!*:latest"
+            containers:
+              - image: "!*:latest"

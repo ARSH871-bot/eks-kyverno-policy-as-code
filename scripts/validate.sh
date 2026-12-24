@@ -15,13 +15,15 @@ chart_version() {
 echo "[1/4] Linting the policy chart..."
 helm lint --strict "$chart"
 
-echo "[2/4] Running the policy unit tests..."
+echo "[2/4] Running the policy tests..."
 cp tests/kyverno/*.yaml "$work/"
 helm template governance-policies "$chart" >"$work/policy.yaml"
 (cd "$work" && kyverno test . --detailed-results)
 
-echo "[3/4] Checking that Argo CD complies with the policy without its exemption..."
-helm template governance-policies "$chart" --set-json 'excludedNamespaces=[]' >"$work/strict-policy.yaml"
+# Argo CD has its own registries, so only that policy is relaxed here.
+echo "[3/4] Checking that Argo CD complies with the policies without its exemption..."
+helm template governance-policies "$chart" \
+  --set-json 'excludedNamespaces=[]' --set-json 'allowedImages=["*"]' >"$work/strict-policy.yaml"
 helm template argocd argo-cd --repo https://argoproj.github.io/argo-helm \
   --version "$(chart_version argocd_chart_version)" --namespace argocd \
   -f terraform/values/argocd.yaml >"$work/argocd.yaml"

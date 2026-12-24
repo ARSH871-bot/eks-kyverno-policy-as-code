@@ -4,19 +4,23 @@ metadata: {name: compliant, namespace: apps}
 spec:
   initContainers:
     - name: init
-      image: busybox:1.37
-      resources: &complete
-        requests: {cpu: 10m, memory: 16Mi}
-        limits: {memory: 32Mi}
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
   containers:
-    - {name: app, image: busybox:1.37, resources: *complete}
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
 ---
 apiVersion: v1
 kind: Pod
 metadata: {name: no-resources, namespace: apps}
 spec:
   containers:
-    - {name: app, image: busybox:1.37}
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
 ---
 apiVersion: v1
 kind: Pod
@@ -24,10 +28,9 @@ metadata: {name: no-cpu-request, namespace: apps}
 spec:
   containers:
     - name: app
-      image: busybox:1.37
-      resources:
-        requests: {memory: 16Mi}
-        limits: {memory: 32Mi}
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
 ---
 apiVersion: v1
 kind: Pod
@@ -35,10 +38,9 @@ metadata: {name: no-memory-request, namespace: apps}
 spec:
   containers:
     - name: app
-      image: busybox:1.37
-      resources:
-        requests: {cpu: 10m}
-        limits: {memory: 32Mi}
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
 ---
 apiVersion: v1
 kind: Pod
@@ -46,38 +48,197 @@ metadata: {name: no-memory-limit, namespace: apps}
 spec:
   containers:
     - name: app
-      image: busybox:1.37
-      resources:
-        requests: {cpu: 10m, memory: 16Mi}
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
 ---
 apiVersion: v1
 kind: Pod
-metadata: {name: second-container-incomplete, namespace: apps}
+metadata: {name: second-container-no-resources, namespace: apps}
 spec:
   containers:
     - name: app
-      image: busybox:1.37
-      resources:
-        requests: {cpu: 10m, memory: 16Mi}
-        limits: {memory: 32Mi}
-    - {name: sidecar, image: busybox:1.37}
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+    - name: sidecar
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
 ---
 apiVersion: v1
 kind: Pod
-metadata: {name: init-container-incomplete, namespace: apps}
+metadata: {name: init-container-no-resources, namespace: apps}
 spec:
   initContainers:
-    - {name: init, image: busybox:1.37}
+    - name: init
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
   containers:
     - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: privileged, namespace: apps}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false, privileged: true}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: escalation-not-refused, namespace: apps}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: init-container-privileged, namespace: apps}
+spec:
+  initContainers:
+    - name: init
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, privileged: true}
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: host-network, namespace: apps}
+spec:
+  hostNetwork: true
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: host-files, namespace: apps}
+spec:
+  volumes:
+    - name: node
+      hostPath: {path: /}
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: non-root-set-on-pod, namespace: apps}
+spec:
+  securityContext: {runAsNonRoot: true}
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: may-run-as-root, namespace: apps}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: container-overrides-to-root, namespace: apps}
+spec:
+  securityContext: {runAsNonRoot: true}
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {allowPrivilegeEscalation: false, runAsNonRoot: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: no-tag, namespace: apps}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: latest-tag, namespace: apps}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:latest
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: digest, namespace: apps}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: unknown-registry, namespace: apps}
+spec:
+  containers:
+    - name: app
+      image: docker.io/library/nginx:1.30
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: look-alike-owner, namespace: apps}
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot-evil/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: init-container-unknown-registry, namespace: apps}
+spec:
+  initContainers:
+    - name: init
       image: busybox:1.37
-      resources:
-        requests: {cpu: 10m, memory: 16Mi}
-        limits: {memory: 32Mi}
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+  containers:
+    - name: app
+      image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
 ---
 apiVersion: v1
 kind: Pod
 metadata: {name: platform-pod, namespace: argocd}
 spec:
   containers:
-    - {name: app, image: busybox:1.37}
+    - name: app
+      image: example.com/tool
