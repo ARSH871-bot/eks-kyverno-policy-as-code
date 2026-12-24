@@ -25,12 +25,16 @@ destroy_node() {
   esac
 }
 
+# The nodes of all copies that are ready and not being removed.
 tracker_nodes() {
-  kubectl get pods -n job-tracker -l "$selector" --field-selector=status.phase=Running \
-    -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u
+  kubectl get pods -n job-tracker -l "$selector" \
+    -o jsonpath='{range .items[*]}{.spec.nodeName} {.metadata.deletionTimestamp} {.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' |
+    awk '$NF == "True" && NF == 2 { print $1 }' | sort -u
 }
 
-echo "[1/4] Finding two nodes that each run a copy..."
+echo "[1/4] Updating the app, then finding two nodes that each run a copy..."
+# A fresh installation spreads its copies more easily than an update does.
+kubectl rollout restart deployment/job-tracker -n job-tracker
 kubectl rollout status deployment/job-tracker -n job-tracker --timeout=180s
 mapfile -t nodes < <(tracker_nodes)
 [[ ${#nodes[@]} -ge 2 ]] || { echo "FAIL: every copy is on ${nodes[0]:-no node}, so losing it would be an outage." >&2; exit 1; }

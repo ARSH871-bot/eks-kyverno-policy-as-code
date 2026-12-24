@@ -32,10 +32,15 @@ spec:
           operator: Exists
           effect: NoExecute
           tolerationSeconds: 30
+      # Losing one node must never take every copy with it. Compare only copies of
+      # the same version, or an update may put all the new ones together. Nodes
+      # that are lost do not count, so a copy can be replaced on the last one.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          matchLabelKeys: [pod-template-hash]
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: job-tracker
