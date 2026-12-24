@@ -22,7 +22,7 @@ locals {
 
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
-  version = "6.6.1"
+  version = "6.9.0"
 
   name = "${local.cluster_name}-vpc"
   cidr = "10.20.0.0/16"
