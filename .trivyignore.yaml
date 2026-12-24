@@ -1,0 +1,10 @@
+# Findings that were reviewed and accepted. Anything else of high or critical
+# severity fails the build.
+misconfigurations:
+  - id: AWS-0040
+    statement: The public API endpoint is limited to named addresses. Terraform refuses to run without them, and refuses a range open to everyone.
+  - id: AWS-0104
+    statement: Nodes pull images from several public registries, whose addresses change.
+  - id: AWS-0132
+    paths: [terraform/bootstrap/main.tf]
+    statement: The state bucket is encrypted with the AWS managed key. A key of our own would add cost without changing who can read the state.

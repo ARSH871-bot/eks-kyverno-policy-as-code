@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: tracker
-          image: ghcr.io/arsh871-bot/job-tracker:0.1.0
+          image: ghcr.io/arsh871-bot/job-tracker:0.1.1
           readinessProbe:
             httpGet:
               path: /readyz
