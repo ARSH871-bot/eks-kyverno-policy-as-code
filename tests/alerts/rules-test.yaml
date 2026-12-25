@@ -44,10 +44,22 @@ tests:
           - exp_labels: {severity: warning}
             exp_annotations: {summary: More than 5% of requests to the job tracker fail., runbook: docs/runbook.md#trackererrors}
 
+  - name: a later violation of the same policy is reported too
+    interval: 1m
+    input_series:
+      - {series: 'kyverno_policy_results_total{policy_name="disallow-latest-tag", resource_namespace="shop", rule_result="fail", rule_execution_cause="admission_request"}', values: 1x20 2x20}
+    alert_rule_test:
+      - {eval_time: 18m, alertname: PolicyViolation, exp_alerts: []}
+      - eval_time: 24m
+        alertname: PolicyViolation
+        exp_alerts:
+          - exp_labels: {severity: info, policy_name: disallow-latest-tag, resource_namespace: shop}
+            exp_annotations: {summary: disallow-latest-tag flagged a workload in shop., runbook: docs/runbook.md#policyviolation}
+
   - name: a refused workload and lasting drift are reported
     interval: 1m
     input_series:
-      - {series: 'kyverno_policy_results_total{policy_name="disallow-latest-tag", resource_namespace="shop", rule_result="fail", rule_execution_cause="admission_request"}', values: 0 0 1x20}
+      - {series: 'kyverno_policy_results_total{policy_name="disallow-latest-tag", resource_namespace="shop", rule_result="fail", rule_execution_cause="admission_request"}', values: _ _ 1x20}
       - {series: 'argocd_app_info{name="job-tracker", sync_status="OutOfSync"}', values: 1x20}
     alert_rule_test:
       - eval_time: 5m
@@ -55,6 +67,7 @@ tests:
         exp_alerts:
           - exp_labels: {severity: info, policy_name: disallow-latest-tag, resource_namespace: shop}
             exp_annotations: {summary: disallow-latest-tag flagged a workload in shop., runbook: docs/runbook.md#policyviolation}
+      - {eval_time: 15m, alertname: PolicyViolation, exp_alerts: []}
       - {eval_time: 10m, alertname: ApplicationOutOfSync, exp_alerts: []}
       - eval_time: 16m
         alertname: ApplicationOutOfSync

@@ -187,7 +187,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (policy_name) (increase(kyverno_policy_results_total{rule_result=\"fail\", rule_execution_cause=\"admission_request\"}[10m]))",
+          "expr": "clamp_min(sum by (policy_name) (kyverno_policy_results_total{rule_result=\"fail\", rule_execution_cause=\"admission_request\"}) - (sum by (policy_name) (kyverno_policy_results_total{rule_result=\"fail\", rule_execution_cause=\"admission_request\"} offset 10m) or sum by (policy_name) (kyverno_policy_results_total{rule_result=\"fail\", rule_execution_cause=\"admission_request\"}) * 0), 0)",
           "legendFormat": "{{policy_name}}"
         }
       ]
