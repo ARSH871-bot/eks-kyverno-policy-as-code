@@ -34,10 +34,18 @@ spec:
             summary: Kyverno is down, so the cluster refuses new workloads.
             runbook: docs/runbook.md#kyvernounavailable
 
+        # The first violation creates a counter that starts at 1, and increase()
+        # does not see that. The second half looks for counters that are new.
         - alert: PolicyViolation
           expr: |
             sum by (policy_name, resource_namespace) (
               increase(kyverno_policy_results_total{rule_result="fail", rule_execution_cause="admission_request"}[10m])
+            ) > 0
+            or
+            sum by (policy_name, resource_namespace) (
+              kyverno_policy_results_total{rule_result="fail", rule_execution_cause="admission_request"}
+              unless
+              kyverno_policy_results_total{rule_result="fail", rule_execution_cause="admission_request"} offset 10m
             ) > 0
           labels: {severity: info}
           annotations:

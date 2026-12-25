@@ -44,11 +44,17 @@ if kubectl get namespace argocd >/dev/null 2>&1; then
 fi
 
 echo "[2/3] Sending a workload that must be refused..."
-for _ in 1 2 3; do
-  kubectl apply -f "$root_dir/workloads/invalid-deployment.yaml" >/dev/null 2>&1 && { echo "FAIL: it was accepted." >&2; exit 1; }
-  sleep 20
-done
+# Only once, in a new namespace, because the first violation is the hardest to see.
+namespace="$(kubectl create -o jsonpath='{.metadata.name}' -f - <<'YAML'
+apiVersion: v1
+kind: Namespace
+metadata:
+  generateName: alert-test-
+YAML
+)"
+trap 'kill "$forward" 2>/dev/null || true; kubectl delete namespace "$namespace" --wait=false >/dev/null' EXIT
+kubectl apply -n "$namespace" -f "$root_dir/workloads/invalid-deployment.yaml" >/dev/null 2>&1 && { echo "FAIL: it was accepted." >&2; exit 1; }
 
 echo "[3/3] Checking that the alert fires..."
-expect "the PolicyViolation alert fires" 'ALERTS{alertname="PolicyViolation", alertstate="firing"}'
+expect "the PolicyViolation alert fires" 'ALERTS{alertname="PolicyViolation", alertstate="firing", resource_namespace="'"$namespace"'"}'
 echo "PASS: monitoring works."

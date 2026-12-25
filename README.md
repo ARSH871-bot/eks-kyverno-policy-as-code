@@ -135,6 +135,7 @@ Run the offline policy checks yourself with `make check`.
 | The tracker crashed on a real cluster although its tests passed | It read its AWS region from a differently named setting | Corrected, and the live test now covers it |
 | After losing a node, the cluster sometimes did not repair itself for over five minutes | Both replicas of Kyverno could be on that node, and nothing can be replaced without it | The replicas are now always on different nodes |
 | After every update, both copies of the app ran on the same node | Kubernetes counted the old copies when it spread the new ones | Only copies of the same version are compared, and the rule is strict. The node-loss test now updates the app first |
+| The first refused workload never raised an alert, found on AWS | The first violation creates a counter that starts at 1, and the rule only looked for an increase | The rule also looks for new counters. The old test started at 0, which never happens |
 | `terraform destroy` hung for ten minutes | The network was removed while Kyverno was still uninstalling | The Helm releases now depend on the network |
 
 ## When something goes wrong
