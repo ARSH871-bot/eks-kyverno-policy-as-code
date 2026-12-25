@@ -64,7 +64,7 @@ The cluster handles this by itself: the lost copies are replaced on the remainin
 
 ## Recover the data
 
-DynamoDB keeps every change of the last 35 days. A restore always creates a new table:
+DynamoDB keeps every change of the last 35 days, up to about five minutes ago. A restore always creates a new table. In a test it took under four minutes, for a very small table. `make test-restore` repeats that test.
 
 ```bash
 aws dynamodb restore-table-to-point-in-time \

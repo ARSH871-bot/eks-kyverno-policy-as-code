@@ -4,7 +4,26 @@ A small web app for tracking job applications, and the Kubernetes platform that 
 
 ![The job tracker](docs/screenshots/tracker.png)
 
-*The app with sample data.*
+*The app running on AWS, with made-up data.*
+
+## What happens when it breaks
+
+Measured on AWS on 25 December 2026, with two `t3.medium` nodes:
+
+| What I did | What happened |
+|---|---|
+| Terminated one of the two servers without warning, while calling the app twice a second | **99.5% of 422 requests answered, longest outage 1.5 seconds.** Back to two copies after 3 min 20 s, on a new server |
+| Deleted an entry, then restored the database to the moment before | Entry recovered. The restore took 3 min 25 s |
+| Deleted every copy of the app | No data lost |
+| Changed the number of copies by hand | Undone after 4 seconds |
+| Merged a fix while it was running | Live after 59 seconds, without touching the cluster |
+
+The lost server also ran Prometheus and most of Argo CD. Both came back by themselves. Every test is a script in this repository: `make test`, `make test-node-loss` and `make test-restore`.
+
+| | |
+|---|---|
+| ![Argo CD with four applications in sync](docs/screenshots/argocd-applications.png) | ![The dashboard with requests, errors and refused workloads](docs/screenshots/dashboard.png) |
+| Argo CD, in sync with this repository | The dashboard, during the tests |
 
 ## How it works
 
@@ -69,7 +88,7 @@ New rules start in audit mode, which only reports, and move to enforce once noth
 | Nodes | 2 to 4 | 3 to 6 |
 | Deletion protection | No | Yes |
 
-Only `dev` has been deployed. The `prod` settings are covered by automated tests.
+Only `dev` has been deployed: building it takes about 16 minutes, and destroying it 14. The `prod` settings are covered by automated tests.
 
 ## Deploy
 
@@ -146,21 +165,12 @@ To change something, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Known limits
 
-- The tracker, the monitoring and the newer policies are tested on a real Kubernetes cluster in CI, but have not run on AWS yet.
-- `prod` has never been deployed, and the corrected destroy order has not been run again.
+- It runs for tests, not around the clock. It is a personal project without real users.
+- `prod` has never been deployed.
 - Alerts are visible in Grafana but are not sent to anyone.
+- Metrics are lost if the server that runs Prometheus is lost.
+- With two small nodes, one node has no room for everything. After losing one, the second copy of the app waits for the new server.
 - The tracker has no login, so it is for one person with cluster access.
-
-## It running on AWS
-
-From the first deployment, on 24 December 2026, when the platform still ran an nginx sample instead of the tracker.
-
-| | |
-|---|---|
-| ![A workload refused by the policy](docs/screenshots/invalid-workload-rejected.png) | ![Argo CD undoing a manual change](docs/screenshots/self-healing.png) |
-| A workload without resource settings is refused | A manual change from 2 copies to 5 is undone |
-| ![Argo CD applications](docs/screenshots/argocd-applications.png) | ![The EKS cluster](docs/screenshots/eks-cluster.png) |
-| Argo CD, in sync with the repository | The EKS cluster |
 
 ## Maintainer
 

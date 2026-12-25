@@ -4,7 +4,7 @@ TF := terraform -chdir=terraform
 VARS := -var-file=environments/$(ENV).tfvars
 export ENVIRONMENT := $(ENV)
 
-.PHONY: init plan apply kubeconfig argocd-bootstrap argocd-ui tracker-ui grafana-ui check test test-node-loss destroy run
+.PHONY: init plan apply kubeconfig argocd-bootstrap argocd-ui tracker-ui grafana-ui check test test-node-loss test-restore destroy run
 
 init:
 	$(TF) init -reconfigure -backend-config=environments/$(ENV).s3.tfbackend
@@ -42,6 +42,10 @@ test:
 # Terminates one server. Not part of "make test".
 test-node-loss:
 	bash scripts/test-node-loss.sh
+
+# Recovers a deleted entry into a temporary table. Takes about ten minutes.
+test-restore:
+	bash scripts/test-restore.sh
 
 destroy:
 	bash scripts/destroy.sh
