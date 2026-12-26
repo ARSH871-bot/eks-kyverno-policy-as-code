@@ -1,10 +1,11 @@
-# Job Tracker Platform
+# Self-Healing Kubernetes Platform on AWS
 
-A small web app for tracking job applications, and the Kubernetes platform that runs it safely on AWS. The platform refuses badly configured apps, undoes manual changes, and can be rebuilt from code.
+[![CI](https://github.com/ARSH871-bot/job-tracker-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ARSH871-bot/job-tracker-platform/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ARSH871-bot/job-tracker-platform)](https://github.com/ARSH871-bot/job-tracker-platform/releases)
 
-![The job tracker](docs/screenshots/tracker.png)
+A Kubernetes platform that refuses badly configured apps, undoes manual changes, and recovers when a server dies. Terraform builds it on AWS in about 16 minutes, and Argo CD keeps it equal to this repository. A small job application tracker runs on it, so that there is something real to break.
 
-*The app running on AWS, with made-up data.*
+**Built with** Terraform, Amazon EKS, Argo CD, Kyverno, Prometheus, Grafana, DynamoDB, GitHub Actions and Python.
 
 ## What happens when it breaks
 
@@ -24,6 +25,8 @@ The lost server also ran Prometheus and most of Argo CD. Both came back by thems
 |---|---|
 | ![Argo CD with four applications in sync](docs/screenshots/argocd-applications.png) | ![The dashboard with requests, errors and refused workloads](docs/screenshots/dashboard.png) |
 | Argo CD, in sync with this repository | The dashboard, during the tests |
+
+There is no live demo: the platform is destroyed after each test, because it costs money while it runs.
 
 ## How it works
 
@@ -47,6 +50,10 @@ flowchart LR
 | **GitHub Actions** | Tests every change, including on a real Kubernetes cluster, before it can be merged |
 
 ## Try the app
+
+![The job tracker](docs/screenshots/tracker.png)
+
+*The app running on AWS, with made-up data.*
 
 ```bash
 pip install -r app/requirements.txt
@@ -141,7 +148,7 @@ Add `ENV=prod` to any command to use the other environment. The scripts stop if 
 | `terraform` | The code is valid, and the dev and prod settings do what they promise |
 | `security` | No known, fixable serious problems in the image, no risky configuration, and no committed secrets |
 | `policy` | The policies and alerts decide correctly, and Argo CD follows its own rules |
-| `admission` | On a real cluster: each policy refuses what it should, the tracker keeps its data when every copy is deleted, and a refused workload raises an alert |
+| `admission` | On a real cluster: each policy refuses what it should, the tracker keeps its data when every copy is deleted, a refused workload raises an alert, and the tracker survives the loss of a node |
 
 Run the offline policy checks yourself with `make check`.
 
